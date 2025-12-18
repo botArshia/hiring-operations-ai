@@ -1,0 +1,128 @@
+// Prisma schema for HR for HR MVP persistence
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  decisions           Decision[]
+  clarificationCycles ClarificationCycle[]
+}
+
+model Job {
+  id                  String   @id @default(cuid())
+  title               String
+  department          String
+  location            String
+  workMode            String
+  employmentType      String
+  status              String
+  jdText              String?
+  jdLink              String?
+  hardCriteria        Json
+  softCriteria        Json
+  niceToHave          Json
+  sourceWeights       Json
+  targetShortlistSize Int?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  candidates Candidate[]
+  decisions  Decision[]
+}
+
+model Candidate {
+  id                String   @id @default(cuid())
+  jobId             String
+  job               Job      @relation(fields: [jobId], references: [id])
+  name              String
+  email             String?
+  currentTitle      String?
+  currentCompany    String?
+  yearsOfExperience Float?
+  location          String?
+  source            String
+  status            String
+  explicitSkills    Json     @default("[]")
+  inferredSkills    Json     @default("[]")
+  scoreCard         Json?
+  linkedInUrl       String?
+  portfolioUrl      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  decisions           Decision[]
+  clarificationCycles ClarificationCycle[]
+}
+
+model ClarificationCycle {
+  id            String    @id @default(cuid())
+  candidateId   String
+  candidate     Candidate @relation(fields: [candidateId], references: [id])
+  status        String
+  subjectLine   String
+  introText     String
+  outroText     String
+  reasonSummary String
+  channel       String
+  questions     Json
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  createdById   String?
+  createdBy     User?     @relation(fields: [createdById], references: [id])
+}
+
+model Decision {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id])
+  jobId       String
+  job         Job       @relation(fields: [jobId], references: [id])
+  action      String
+  reasonCode  String
+  reasonText  String?
+  createdAt   DateTime  @default(now())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id])
+}
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  name      String
+  subject   String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WorkspaceSettings {
+  id                        Int     @id @default(1)
+  orgName                   String  @default("Startup")
+  defaultTimezone           String  @default("Asia/Kolkata")
+  defaultPrimaryLocation    String  @default("Bangalore, India")
+  strongThreshold           Int     @default(80)
+  borderlineFrom            Int     @default(60)
+  borderlineTo              Int     @default(79)
+  allowBorderlineYoE        Boolean @default(true)
+  borderlineYoEWindow       Float   @default(0.5)
+  autoQueueClarifications   Boolean @default(true)
+  maxClarificationQuestions Int     @default(4)
+  clarificationReminderDays Int     @default(3)
+  autoSendRejectionOnFilled Boolean @default(false)
+  rejectionScope            String  @default("cv_stage")
+  requireDecisionReason     Boolean @default(true)
+  highlightDisagreements    Boolean @default(true)
+  showDebugTools            Boolean @default(false)
+}
+
+// Back-relations
